@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "pinfo.h"
 
 struct cpu cpus[NCPU];
 
@@ -168,6 +169,7 @@ freeproc(struct proc *p)
   p->killed = 0;
   p->xstate = 0;
   p->state = UNUSED;
+  p->nsyscall = 0;
 }
 
 // Create a user page table for a given process, with no user memory,
@@ -700,4 +702,33 @@ procdump(void)
     printk("%d %s %s", p->pid, state, p->name);
     printk("\n");
   }
+}
+
+int getpinfo(uint64 addr, int max){
+  struct proc *p; 
+  struct pinfo rec;
+  
+  int i = 0;
+  for (p = proc; p < &proc[NPROC]; p++){
+    
+    if (i >= max)
+      break;    
+    
+    acquire(&p->lock);
+    if (p->state == UNUSED){
+      release(&p->lock);
+      continue; 
+    }
+    rec.pid = p->pid;
+    memmove(rec.name, p->name, sizeof rec.name);
+    rec.state = p->state;
+    rec.nsyscall = p->nsyscall;
+    release(&p->lock);
+
+    if (copyout(myproc()->pagetable, myproc()->sz, addr + i * sizeof(struct pinfo), (char *)&rec, sizeof(rec)) < 0)
+      return -1;
+
+    i++;
+  }
+  return i;
 }
