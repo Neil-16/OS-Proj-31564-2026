@@ -170,6 +170,8 @@ freeproc(struct proc *p)
   p->xstate = 0;
   p->state = UNUSED;
   p->nsyscall = 0;
+  p->rticks = 0;
+  p->nsched = 0;
 }
 
 // Create a user page table for a given process, with no user memory,
@@ -451,6 +453,7 @@ scheduler(void)
         // to release its lock and then reacquire it
         // before jumping back to us.
         p->state = RUNNING;
+        p->nsched++;
         c->proc = p;
         swtch(&c->context, &p->context);
 
@@ -505,6 +508,7 @@ yield(void)
   struct proc *p = myproc();
   acquire(&p->lock);
   p->state = RUNNABLE;
+  p->rticks++;
   sched();
   release(&p->lock);
 }
@@ -723,6 +727,8 @@ int getpinfo(uint64 addr, int max){
     memmove(rec.name, p->name, sizeof rec.name);
     rec.state = p->state;
     rec.nsyscall = p->nsyscall;
+    rec.rticks = p->rticks;
+    rec.nsched = p->nsched;
     release(&p->lock);
 
     if (copyout(myproc()->pagetable, myproc()->sz, addr + i * sizeof(struct pinfo), (char *)&rec, sizeof(rec)) < 0)

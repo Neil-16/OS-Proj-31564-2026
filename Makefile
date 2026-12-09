@@ -151,7 +151,10 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_sync\
-	$U/_ps
+	$U/_ps\
+	$U/_spin\
+	$U/_iobound\
+	$U/_schedtest\
 
 
 fs.img: mkfs/mkfs README $(UPROGS)
